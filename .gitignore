@@ -8,6 +8,8 @@ test_middleware.Go
 test_product.Go
 test.Go
 
+/testing
+
 # File konfigurasi rahasia
 .env
 
