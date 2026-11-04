@@ -7,7 +7,6 @@ import (
 	"golang.org/x/oauth2/google"
 )
 
-// [Analogi: Formulir resmi kemitraan pihak ketiga yang menghubungkan pintu masuk Google dengan sistem kita]
 // Materi 17: Konfigurasi OAuth2 untuk mengintegrasikan login Google
 func GetGoogleOAuthConfig() *oauth2.Config {
 	return &oauth2.Config{

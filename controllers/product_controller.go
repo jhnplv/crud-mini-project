@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// [Analogi: Petugas pencatat barang masuk yang menerima dan menyimpan data produk baru ke dalam sistem]
 // [Materi 18: Menangani proses pembuatan data produk baru ke database menggunakan GORM]
 func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -61,7 +60,6 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONSuccess(w, http.StatusCreated, "Produk berhasil ditambahkan!", product)
 }
 
-// [Analogi: Petugas gudang yang memperbarui informasi data barang yang sudah ada berdasarkan ID]
 // Materi 18: Menangani proses pembaruan data produk berdasarkan ID di database
 func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPut {
@@ -105,7 +103,6 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONSuccess(w, http.StatusOK, "Produk berhasil diperbarui.", existingProduct)
 }
 
-// [Analogi: Petugas penghapus arsip yang mengeluarkan data barang dari sistem gudang secara permanen]
 // Materi 18: Menangani proses penghapusan data produk berdasarkan ID dari database
 func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
@@ -137,7 +134,6 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONSuccess(w, http.StatusOK, "Produk berhasil dihapus!", nil)
 }
 
-// [Analogi: Rak arsip khusus untuk mengambil satu berkas spesifik berdasarkan nomor ID dokumen]
 // Materi Task 8: Mengambil detail produk berdasarkan ID
 func GetProductByID(w http.ResponseWriter, r *http.Request) {
 	// Mengambil parameter id dari query string (contoh: /products/detail?id=1)
@@ -162,7 +158,6 @@ func GetProductByID(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONSuccess(w, http.StatusOK, "Data berhasil diambil.", product)
 }
 
-// [Analogi: Buku katalog toko yang dilengkapi halaman (pagination) dan indeks pencarian nama (search)]
 // Materi Task 8: Mengambil daftar produk dengan fitur Pagination dan Search
 func GetProducts(w http.ResponseWriter, r *http.Request) {
 	var products []models.Product

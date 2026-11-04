@@ -7,7 +7,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// [Analogi: Petugas pos pemeriksaan paspor di gerbang utama kawasan khusus]
 // Materi 17 & 19: Middleware untuk memvalidasi keberadaan dan keaslian token JWT pada header request
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -28,7 +27,6 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		tokenString := tokenParts[1]
 		jwtKey := []byte("rahasia_super_aman_sekali")
 
-		// [Analogi: Menerawang keaslian stempel hologram pada kartu akses]
 		// Memverifikasi token JWT menggunakan kunci rahasia yang sama saat diterbitkan
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 			return jwtKey, nil

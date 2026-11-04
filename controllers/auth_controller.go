@@ -10,7 +10,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// [Analogi: Meja resepsionis pendaftaran anggota baru yang mencatat dan mengamankan data]
 // Materi 14 & 20: Menangani proses registrasi akun dengan parsing JSON dan hashing password menggunakan bcrypt
 func Register(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -27,7 +26,6 @@ func Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// [Analogi: Memasukkan password asli ke mesin penghancur dokumen rahasia menjadi kode acak satu arah]
 	// Mengenkripsi password mentah menjadi hash menggunakan bcrypt
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userInput.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -40,7 +38,6 @@ func Register(w http.ResponseWriter, r *http.Request) {
 		Password: string(hashedPassword),
 	}
 
-	// [Analogi: Menyimpan data ke dalam lemari arsip pusat database]
 	// Materi 15 & 18: Menyimpan data pengguna baru ke database PostgreSQL melalui GORM
 	result := config.DB.Create(&newUser)
 	if result.Error != nil {
@@ -53,7 +50,6 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"status": "sukses", "message":"Registrasi akun berhasil!"}`))
 }
 
-// [Analogi: Pos pemeriksaan tiket masuk yang mencocokkan identitas dan memberikan gelang akses]
 // Materi 16 & 20: Menangani proses login, verifikasi password hash, dan penerbitan token JWT
 func Login(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -73,7 +69,6 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// [Analogi: Mencocokkan bentuk fisik kunci dengan cetakan lubang brankas]
 	// Membandingkan password input dengan hash password yang tersimpan di database
 	err = bcrypt.CompareHashAndPassword([]byte(dbUser.Password), []byte(userInput.Password))
 	if err != nil {
