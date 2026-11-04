@@ -2,6 +2,12 @@
 main
 main.exe
 
+test_auth.Go
+test_google.Go
+test_middleware.Go
+test_product.Go
+test.Go
+
 # File konfigurasi rahasia
 .env
 

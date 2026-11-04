@@ -26,94 +26,72 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	//	return
 	//}
 
+	// Status json tidak valid
 	if err := json.NewDecoder(r.Body).Decode(&product); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":  "error",
-			"message": "Status json tidak valid.",
-		})
+		utils.SendJSONError(w, http.StatusBadRequest, "Status json tidak valid.")
 		return
 	}
 
 	//TASK 9: Penambahan validasi
+	//Validasi gagal: Nama produk tidak boleh kosong
 	if utils.IsEmpty(product.Name) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":  "error",
-			"message": "Validasi gagal: Nama produk tidak boleh kosong.",
-		})
+		utils.SendJSONError(w, http.StatusBadRequest, "Validasi gagal: Nama produk tidak boleh kosong.")
 		return
 	}
 
+	//Validasi gagal: Harga produk harus lebih dari 0
 	if product.Price <= 0 {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":  "error",
-			"message": "Validasi gagal: Harga produk harus lebih dari 0.",
-		})
+		utils.SendJSONError(w, http.StatusBadRequest, "Validasi gagal: Harga produk harus lebih dari 0.")
 		return
 	}
 
+	//Validasi gagal: Stok produk tidak boleh bernilai negatif
 	if product.Stock < 0 {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"status":  "error",
-			"message": "Validasi gagal: Stok produk tidak boleh bernilai negatif.",
-		})
+		utils.SendJSONError(w, http.StatusBadRequest, "Validasi gagal: Stok produk tidak boleh bernilai negatif.")
 		return
 	}
 
 	// [Analogi: Memasukan data barang fisik ke lemari arsip pusat]
 	result := config.DB.Create(&product)
 	if result.Error != nil {
-		http.Error(w, "Gagal menyimpan produk ke database.", http.StatusInternalServerError)
+		utils.SendJSONError(w, http.StatusInternalServerError, "Gagal menyimpan produk ke database.")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"status":  "sukses",
-		"message": "Produk berhasil ditambahkan!",
-		"data":    product,
-	})
+	utils.SendJSONSuccess(w, http.StatusCreated, "Produk berhasil ditambahkan!", product)
 }
 
 // [Analogi: Petugas gudang yang memperbarui informasi data barang yang sudah ada berdasarkan ID]
 // Materi 18: Menangani proses pembaruan data produk berdasarkan ID di database
 func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPut {
-		http.Error(w, "Metode HTTP tidak diizinkan.", http.StatusMethodNotAllowed)
+		utils.SendJSONError(w, http.StatusMethodNotAllowed, "Metode HTTP tidak diizinkan.")
 		return
 	}
 
 	// Mengambil ID dari URL path (contoh: /products/1 -> ambil angka 1)
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 3 {
-		http.Error(w, "ID produk tidak valid.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "ID produk tidak valid.")
 		return
 	}
 
 	idStr := pathParts[len(pathParts)-1]
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "ID produk harus berupa angka.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "ID produk harus berupa angka.")
 		return
 	}
 
 	var existingProduct models.Product
 	if err := config.DB.First(&existingProduct, id).Error; err != nil {
-		http.Error(w, "Produk tidak ditemukan.", http.StatusNotFound)
+		utils.SendJSONError(w, http.StatusBadRequest, "Produk tidak ditemukan.")
 		return
 	}
 
 	var updateData models.Product
 	if err := json.NewDecoder(r.Body).Decode(&updateData); err != nil {
-		http.Error(w, "Format data JSON tidak valid.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "Format data JSON tidak valid.")
 		return
 	}
 
@@ -124,50 +102,39 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 
 	config.DB.Save(&existingProduct)
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"status":  "sukses",
-		"message": "Produk berhasil diperbarui.",
-		"date":    existingProduct,
-	})
+	utils.SendJSONSuccess(w, http.StatusOK, "Produk berhasil diperbarui.", existingProduct)
 }
 
 // [Analogi: Petugas penghapus arsip yang mengeluarkan data barang dari sistem gudang secara permanen]
 // Materi 18: Menangani proses penghapusan data produk berdasarkan ID dari database
 func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
-		http.Error(w, "Metode HTTP tidak diizinkan.", http.StatusMethodNotAllowed)
+		utils.SendJSONError(w, http.StatusMethodNotAllowed, "Metode HTTP tidak diizinkan.")
 		return
 	}
 
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 3 {
-		http.Error(w, "ID produk tidak valid.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "ID produk tidak valid.")
 		return
 	}
 
 	idStr := pathParts[len(pathParts)-1]
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "ID produk harus berupa angka.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "ID produk harus berupa angka.")
 		return
 	}
 
 	var product models.Product
 	if err := config.DB.First(&product, id).Error; err != nil {
-		http.Error(w, "Produk tidak ditemukan.", http.StatusNotFound)
+		utils.SendJSONError(w, http.StatusNotFound, "Produk tidak ditemukan.")
 		return
 	}
 
 	config.DB.Delete(&product)
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{
-		"status":  "sukses",
-		"message": "Produk berhasil dihapus!",
-	})
+	utils.SendJSONSuccess(w, http.StatusOK, "Produk berhasil dihapus!", nil)
 }
 
 // [Analogi: Rak arsip khusus untuk mengambil satu berkas spesifik berdasarkan nomor ID dokumen]
@@ -176,27 +143,23 @@ func GetProductByID(w http.ResponseWriter, r *http.Request) {
 	// Mengambil parameter id dari query string (contoh: /products/detail?id=1)
 	idStr := r.URL.Query().Get("id")
 	if idStr == "" {
-		http.Error(w, "Parameter ID produk diperlukan", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "Parameter ID produk diperlukan.")
 		return
 	}
 
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Format tidak valid.", http.StatusBadRequest)
+		utils.SendJSONError(w, http.StatusBadRequest, "Format tidak valid.")
 		return
 	}
 
 	var product models.Product
 	if err := config.DB.First(&product, id).Error; err != nil {
-		http.Error(w, "Produk tidak ditemukan.", http.StatusNotFound)
+		utils.SendJSONError(w, http.StatusNotFound, "Produk tidak ditemukan.")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"status": "sukses",
-		"data":   product,
-	})
+	utils.SendJSONSuccess(w, http.StatusOK, "Data berhasil diambil.", product)
 }
 
 // [Analogi: Buku katalog toko yang dilengkapi halaman (pagination) dan indeks pencarian nama (search)]
@@ -256,7 +219,7 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 
 	// Terapkan limit, offset untuk pagination, lalu ambil data
 	if err := query.Limit(limit).Offset(offset).Find(&products).Error; err != nil {
-		http.Error(w, "Gagal mengambil data produk.", http.StatusInternalServerError)
+		utils.SendJSONError(w, http.StatusInternalServerError, "Gagal mengambil data produk.")
 		return
 	}
 
@@ -267,5 +230,7 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 		"limit":  limit,
 		"data":   products,
 	})
+
+	utils.SendJSONPagination(w, http.StatusOK, page, limit, products)
 
 }
