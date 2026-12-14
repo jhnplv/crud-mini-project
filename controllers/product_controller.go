@@ -11,6 +11,21 @@ import (
 )
 
 // [Materi 18: Menangani proses pembuatan data produk baru ke database menggunakan GORM]
+//
+// CreateProduct godoc
+// @Summary      Create a product
+// @Description  Name must not be empty, price must be greater than 0, and stock must not be negative.
+// @Tags         products
+// @Accept       json
+// @Produce      json
+// @Param        body  body  object{name=string,description=string,price=int,stock=int,category=string}  true  "Product data"
+// @Success      201  {object}  utils.APIResponse{data=models.Product}  "Product created"
+// @Failure      400  {object}  utils.APIResponse  "Invalid JSON or validation failed"
+// @Failure      401  {string}  string  "Missing, malformed, invalid or expired token (plain text)"
+// @Failure      405  {string}  string  "Method not allowed (plain text)"
+// @Failure      500  {object}  utils.APIResponse  "Database error"
+// @Security     BearerAuth
+// @Router       /products/create [post]
 func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Metode HTTP tidak diizinkan.", http.StatusMethodNotAllowed)
@@ -61,6 +76,21 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 }
 
 // Materi 18: Menangani proses pembaruan data produk berdasarkan ID di database
+//
+// UpdateProduct godoc
+// @Summary      Update a product
+// @Description  Updates name, description, price and stock. Category is not updated.
+// @Tags         products
+// @Accept       json
+// @Produce      json
+// @Param        id    path  int  true  "Product ID"
+// @Param        body  body  object{name=string,description=string,price=int,stock=int}  true  "Product data"
+// @Success      200  {object}  utils.APIResponse{data=models.Product}  "Product updated"
+// @Failure      400  {object}  utils.APIResponse  "Invalid ID, product not found, or invalid JSON"
+// @Failure      401  {string}  string  "Missing, malformed, invalid or expired token (plain text)"
+// @Failure      405  {object}  utils.APIResponse  "Method not allowed"
+// @Security     BearerAuth
+// @Router       /products/update/{id} [put]
 func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPut {
 		utils.SendJSONError(w, http.StatusMethodNotAllowed, "Metode HTTP tidak diizinkan.")
@@ -104,6 +134,20 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 }
 
 // Materi 18: Menangani proses penghapusan data produk berdasarkan ID dari database
+//
+// DeleteProduct godoc
+// @Summary      Delete a product
+// @Description  Soft-deletes a product.
+// @Tags         products
+// @Produce      json
+// @Param        id  path  int  true  "Product ID"
+// @Success      200  {object}  utils.APIResponse  "Product deleted (no data field)"
+// @Failure      400  {object}  utils.APIResponse  "Invalid ID"
+// @Failure      401  {string}  string  "Missing, malformed, invalid or expired token (plain text)"
+// @Failure      404  {object}  utils.APIResponse  "Product not found"
+// @Failure      405  {object}  utils.APIResponse  "Method not allowed"
+// @Security     BearerAuth
+// @Router       /products/delete/{id} [delete]
 func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		utils.SendJSONError(w, http.StatusMethodNotAllowed, "Metode HTTP tidak diizinkan.")
@@ -135,6 +179,19 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 }
 
 // Materi Task 8: Mengambil detail produk berdasarkan ID
+//
+// GetProductByID godoc
+// @Summary      Get a product by ID
+// @Description  Returns a single product.
+// @Tags         products
+// @Produce      json
+// @Param        id  query  int  true  "Product ID"
+// @Success      200  {object}  utils.APIResponse{data=models.Product}  "Product found"
+// @Failure      400  {object}  utils.APIResponse  "Missing or non-numeric ID"
+// @Failure      401  {string}  string  "Missing, malformed, invalid or expired token (plain text)"
+// @Failure      404  {object}  utils.APIResponse  "Product not found"
+// @Security     BearerAuth
+// @Router       /products/detail [get]
 func GetProductByID(w http.ResponseWriter, r *http.Request) {
 	// Mengambil parameter id dari query string (contoh: /products/detail?id=1)
 	idStr := r.URL.Query().Get("id")
@@ -159,6 +216,23 @@ func GetProductByID(w http.ResponseWriter, r *http.Request) {
 }
 
 // Materi Task 8: Mengambil daftar produk dengan fitur Pagination dan Search
+//
+// GetProducts godoc
+// @Summary      List products
+// @Description  Returns products with pagination, name search and filters. Invalid page or limit values fall back to the defaults.
+// @Tags         products
+// @Produce      json
+// @Param        page       query  int     false  "Page number"  default(1)
+// @Param        limit      query  int     false  "Items per page"  default(10)
+// @Param        search     query  string  false  "Name contains (case-sensitive)"
+// @Param        category   query  string  false  "Category contains (case-insensitive)"
+// @Param        min_price  query  int     false  "Minimum price"
+// @Param        max_price  query  int     false  "Maximum price"
+// @Success      200  {object}  map[string]interface{}  "Keys: status, page, limit, data (array of products)"
+// @Failure      401  {string}  string  "Missing, malformed, invalid or expired token (plain text)"
+// @Failure      500  {object}  utils.APIResponse  "Database error"
+// @Security     BearerAuth
+// @Router       /products [get]
 func GetProducts(w http.ResponseWriter, r *http.Request) {
 	var products []models.Product
 	//query := config.DB.Model(&models.Product{})

@@ -1,0 +1,437 @@
+basePath: /
+definitions:
+  gorm.DeletedAt:
+    properties:
+      Time:
+        type: string
+      Valid:
+        description: Valid is true if Time is not NULL
+        type: boolean
+    type: object
+  models.Product:
+    properties:
+      CreatedAt:
+        type: string
+      DeletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      ID:
+        type: integer
+      UpdatedAt:
+        type: string
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      price:
+        type: integer
+      stock:
+        type: integer
+    type: object
+  utils.APIResponse:
+    properties:
+      data: {}
+      limit:
+        type: integer
+      message:
+        type: string
+      page:
+        type: integer
+      status:
+        type: string
+    type: object
+host: localhost:9000
+info:
+  contact: {}
+  description: REST API for user authentication (email/password and Google OAuth2)
+    and product CRUD.
+  title: CRUD Mini Project API
+  version: "1.0"
+paths:
+  /auth/google/callback:
+    get:
+      description: Called by Google after consent. Exchanges the code, creates the
+        user if needed, and returns a JWT valid for 24 hours.
+      parameters:
+      - description: Authorization code from Google
+        in: query
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Keys: status, message, token'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Missing authorization code (plain text)
+          schema:
+            type: string
+        "500":
+          description: Google request, database, or token generation failed (plain
+            text)
+          schema:
+            type: string
+      summary: Google login callback
+      tags:
+      - auth
+  /auth/google/login:
+    get:
+      description: Redirects to the Google OAuth2 consent page. Open it in a browser.
+      responses:
+        "307":
+          description: Redirect to Google
+          headers:
+            Location:
+              description: Google OAuth2 consent URL
+              type: string
+          schema:
+            type: string
+      summary: Start Google login
+      tags:
+      - auth
+  /healthcheck:
+    get:
+      description: Reports that the server is running.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Keys: status, message'
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Health check
+      tags:
+      - health
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Verifies email and password and returns a JWT valid for 24 hours.
+      parameters:
+      - description: Email and password
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            email:
+              type: string
+            password:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Keys: status, token'
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Wrong email or password (plain text)
+          schema:
+            type: string
+        "405":
+          description: Method not allowed (plain text)
+          schema:
+            type: string
+        "500":
+          description: Token generation failed (plain text)
+          schema:
+            type: string
+      summary: Log in
+      tags:
+      - auth
+  /products:
+    get:
+      description: Returns products with pagination, name search and filters. Invalid
+        page or limit values fall back to the defaults.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Name contains (case-sensitive)
+        in: query
+        name: search
+        type: string
+      - description: Category contains (case-insensitive)
+        in: query
+        name: category
+        type: string
+      - description: Minimum price
+        in: query
+        name: min_price
+        type: integer
+      - description: Maximum price
+        in: query
+        name: max_price
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Keys: status, page, limit, data (array of products)'
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Missing, malformed, invalid or expired token (plain text)
+          schema:
+            type: string
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: List products
+      tags:
+      - products
+  /products/create:
+    post:
+      consumes:
+      - application/json
+      description: Name must not be empty, price must be greater than 0, and stock
+        must not be negative.
+      parameters:
+      - description: Product data
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            category:
+              type: string
+            description:
+              type: string
+            name:
+              type: string
+            price:
+              type: integer
+            stock:
+              type: integer
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Product created
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Product'
+              type: object
+        "400":
+          description: Invalid JSON or validation failed
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: Missing, malformed, invalid or expired token (plain text)
+          schema:
+            type: string
+        "405":
+          description: Method not allowed (plain text)
+          schema:
+            type: string
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a product
+      tags:
+      - products
+  /products/delete/{id}:
+    delete:
+      description: Soft-deletes a product.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Product deleted (no data field)
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "400":
+          description: Invalid ID
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: Missing, malformed, invalid or expired token (plain text)
+          schema:
+            type: string
+        "404":
+          description: Product not found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "405":
+          description: Method not allowed
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a product
+      tags:
+      - products
+  /products/detail:
+    get:
+      description: Returns a single product.
+      parameters:
+      - description: Product ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Product found
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Product'
+              type: object
+        "400":
+          description: Missing or non-numeric ID
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: Missing, malformed, invalid or expired token (plain text)
+          schema:
+            type: string
+        "404":
+          description: Product not found
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a product by ID
+      tags:
+      - products
+  /products/update/{id}:
+    put:
+      consumes:
+      - application/json
+      description: Updates name, description, price and stock. Category is not updated.
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Product data
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            description:
+              type: string
+            name:
+              type: string
+            price:
+              type: integer
+            stock:
+              type: integer
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Product updated
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Product'
+              type: object
+        "400":
+          description: Invalid ID, product not found, or invalid JSON
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+        "401":
+          description: Missing, malformed, invalid or expired token (plain text)
+          schema:
+            type: string
+        "405":
+          description: Method not allowed
+          schema:
+            $ref: '#/definitions/utils.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a product
+      tags:
+      - products
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Creates an account.
+      parameters:
+      - description: Email and password
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            email:
+              type: string
+            password:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 'Keys: status, message'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid JSON body (plain text)
+          schema:
+            type: string
+        "405":
+          description: Method not allowed (plain text)
+          schema:
+            type: string
+        "500":
+          description: Password hashing failed, email already registered, or database
+            error (plain text)
+          schema:
+            type: string
+      summary: Register a new user
+      tags:
+      - auth
+securityDefinitions:
+  BearerAuth:
+    description: 'Enter the token as: Bearer {token}'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

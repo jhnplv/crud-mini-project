@@ -11,6 +11,19 @@ import (
 )
 
 // Materi 14 & 20: Menangani proses registrasi akun dengan parsing JSON dan hashing password menggunakan bcrypt
+//
+// Register godoc
+// @Summary      Register a new user
+// @Description  Creates an account.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  object{email=string,password=string}  true  "Email and password"
+// @Success      201  {object}  map[string]interface{}  "Keys: status, message"
+// @Failure      400  {string}  string  "Invalid JSON body (plain text)"
+// @Failure      405  {string}  string  "Method not allowed (plain text)"
+// @Failure      500  {string}  string  "Password hashing failed, email already registered, or database error (plain text)"
+// @Router       /register [post]
 func Register(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Metode HTTP tidak diizinkan.", http.StatusMethodNotAllowed)
@@ -51,6 +64,19 @@ func Register(w http.ResponseWriter, r *http.Request) {
 }
 
 // Materi 16 & 20: Menangani proses login, verifikasi password hash, dan penerbitan token JWT
+//
+// Login godoc
+// @Summary      Log in
+// @Description  Verifies email and password and returns a JWT valid for 24 hours.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  object{email=string,password=string}  true  "Email and password"
+// @Success      200  {object}  map[string]interface{}  "Keys: status, token"
+// @Failure      401  {string}  string  "Wrong email or password (plain text)"
+// @Failure      405  {string}  string  "Method not allowed (plain text)"
+// @Failure      500  {string}  string  "Token generation failed (plain text)"
+// @Router       /login [post]
 func Login(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Metode HTTP tidak diizinkan.", http.StatusMethodNotAllowed)

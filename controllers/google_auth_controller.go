@@ -8,12 +8,29 @@ import (
 	"net/http"
 )
 
+// GoogleLogin godoc
+// @Summary      Start Google login
+// @Description  Redirects to the Google OAuth2 consent page. Open it in a browser.
+// @Tags         auth
+// @Success      307  {string}  string  "Redirect to Google"
+// @Header       307  {string}  Location  "Google OAuth2 consent URL"
+// @Router       /auth/google/login [get]
 func GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	googleConfig := utils.GetGoogleOAuthConfig()
 	url := googleConfig.AuthCodeURL("state-pseudo-random")
 	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
 }
 
+// GoogleCallback godoc
+// @Summary      Google login callback
+// @Description  Called by Google after consent. Exchanges the code, creates the user if needed, and returns a JWT valid for 24 hours.
+// @Tags         auth
+// @Produce      json
+// @Param        code  query  string  true  "Authorization code from Google"
+// @Success      200  {object}  map[string]interface{}  "Keys: status, message, token"
+// @Failure      400  {string}  string  "Missing authorization code (plain text)"
+// @Failure      500  {string}  string  "Google request, database, or token generation failed (plain text)"
+// @Router       /auth/google/callback [get]
 func GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	code := r.URL.Query().Get("code")
 	if code == "" {
